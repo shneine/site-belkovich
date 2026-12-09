@@ -367,13 +367,11 @@ function handleKeyUp3(e) { keysPressed[e.code] = false; }
 
 function renderLevel3Arena() {
     $('arena').innerHTML = `
-        <div class="balance-status">
-            <span>Лево: <strong id="l3-mass">${leftMass3}</strong></span>
+        <div class="balance-status center-only">
             <span>Крен: <strong id="l3-angle">0°</strong> | Защита: <strong id="l3-lives">${lives3}/3</strong></span>
-            <span>Право: <strong id="r3-mass">${rightMass3}</strong></span>
         </div>
         <div id="moving-beam" class="beam-wrapper moving-beam" style="left: ${beamX}px;">
-            <div id="beam" class="beam"><span class="beam-wing-badge">← ЛЕВО</span><span class="beam-wing-badge">ПРАВО →</span></div>
+            <div id="beam" class="beam"><span id="l3-mass" class="beam-wing-badge">${leftMass3}</span><span id="r3-mass" class="beam-wing-badge">${rightMass3}</span></div>
             <div class="fulcrum"></div>
         </div>`;
     updateLevel3Beam();

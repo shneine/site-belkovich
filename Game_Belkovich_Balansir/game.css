@@ -216,7 +216,7 @@ body.game-page { padding: 14px 20px; align-items: stretch; }
 
 .falling-obj { position: absolute; pointer-events: none; z-index: 2; }
 .moving-beam .beam { display: flex; justify-content: space-between; align-items: flex-start; }
-.beam-wing-badge { width: 48%; text-align: center; font-size: 11px; font-weight: bold; color: #e2e8f0; position: relative; top: -18px; }
+.beam-wing-badge { width: 48%; text-align: center; font-size: 16px; font-weight: bold; color: #facc15; position: relative; top: -24px; }
 
 /* Модалка и рейтинг */
 .modal-overlay {
