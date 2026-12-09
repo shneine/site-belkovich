@@ -11,6 +11,7 @@ const hudScore = document.getElementById('hud-score');
 const hudTimerBox = document.getElementById('hud-timer');
 const timerVal = document.getElementById('timer-val');
 const finishLevelBtn = document.getElementById('finish-level-btn');
+const levelBtns = Array.from(document.querySelectorAll('.lvl-btn'));
 const questionText = document.getElementById('question-text');
 const controlsHint = document.getElementById('controls-hint');
 const feedbackEl = document.getElementById('feedback');
@@ -74,6 +75,10 @@ function updateHud() {
     } else {
         hudTimerBox.classList.remove('low');
     }
+
+    levelBtns.forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.level) === currentLevel);
+    });
 }
 
 function showFeedback(msg, isOk) {
@@ -177,7 +182,7 @@ function startRound() {
     updateHud();
 
     const q = levelQuestions[currentRound];
-    questionText.textContent = q.text;
+    questionText.textContent = currentLevel === 3 ? '' : q.text;
 
     if (currentLevel === 1) {
         initRoundLevel1(q);
@@ -196,6 +201,13 @@ function advanceRoundWithDelay() {
         startRound();
     }, 850);
 }
+
+levelBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const targetLvl = Number(btn.dataset.level);
+        if (targetLvl) startLevel(targetLvl);
+    });
+});
 
 // ==================== УРОВЕНЬ 1: Двойной клик + Hover ====================
 function initRoundLevel1(q) {
@@ -261,19 +273,19 @@ function renderLevel1(q) {
             if (isTransitioning) return;
             if (q.rule === 'giant' && p.subType !== 'giant') {
                 shakeCurrentBeam();
-                showFeedback('Ошибка: нужны только газовые гиганты! (-5 баллов)', false);
+                showFeedback('ТОЛЬКО газовые гиганты! (-5 баллов)', false);
                 addScore(-5);
                 return;
             }
             if (q.rule === 'rocky' && p.subType !== 'rocky') {
                 shakeCurrentBeam();
-                showFeedback('Ошибка: нужны только каменистые планеты! (-5 баллов)', false);
+                showFeedback('ТОЛЬКО каменистые планеты! (-5 баллов)', false);
                 addScore(-5);
                 return;
             }
             if (q.rule === 'count2' && rightItems.length >= 2) {
                 shakeCurrentBeam();
-                showFeedback('По условию можно поставить ровно 2 планеты! (-5 баллов)', false);
+                showFeedback('Ровно 2 планеты! (-5 баллов)', false);
                 addScore(-5);
                 return;
             }
@@ -291,18 +303,18 @@ function checkLevel1Win(q) {
     const rightMass = rightItems.reduce((s, p) => s + p.mass, 0);
     if (rightMass > q.targetMass) {
         shakeCurrentBeam();
-        showFeedback(`Перевес справа (${rightMass} > ${q.targetMass})! Уберите лишнее (-5 баллов)`, false);
+        showFeedback('Перевес! (-5 баллов)', false);
         addScore(-5);
         return;
     }
 
     if (rightMass === q.targetMass) {
         if (q.rule === 'count2' && rightItems.length !== 2) {
-            showFeedback('Масса совпала, но должно быть ровно 2 планеты!', false);
+            showFeedback('Нужно 2 планеты!', false);
             return;
         }
         document.getElementById('beam').classList.add('balanced');
-        showFeedback('Баланс достигнут! +15 баллов', true);
+        showFeedback('Успех! (+15 баллов)', true);
         addScore(15);
         advanceRoundWithDelay();
     }
@@ -388,7 +400,7 @@ function renderLevel2(q) {
                 const droppedStar = dragItem.obj;
                 if (q.rule === 'no_red' && droppedStar.subType === 'red') {
                     shakeCurrentBeam();
-                    showFeedback('Красные звёзды запрещены в этом раунде! (-10 баллов)', false);
+                    showFeedback('Красные звёзды запрещены! (-10 баллов)', false);
                     addScore(-10);
                     return;
                 }
@@ -462,23 +474,23 @@ function checkLevel2Win(q) {
 
     if (rightMoment === q.targetMoment) {
         if (q.rule === 'use_x2' && !rightSlots[1]) {
-            showFeedback('Момент совпал, но обязательно поставьте звезду на плечо ×2!', false);
+            showFeedback('Используйте плечо ×2!', false);
             return;
         }
         document.getElementById('beam').classList.add('balanced');
-        showFeedback('Идеальный момент сил! +25 баллов', true);
+        showFeedback('Успех! (+25 баллов)', true);
         addScore(25);
         advanceRoundWithDelay();
     } else if (rightSlots[0] && rightSlots[1]) {
         shakeCurrentBeam();
-        showFeedback(`Момент ${rightMoment} ≠ ${q.targetMoment}! (-10 баллов) Переставьте или уберите лишнее.`, false);
+        showFeedback('Момент не совпал! (-10 баллов)', false);
         addScore(-10);
     }
 }
 
-// ==================== УРОВЕНЬ 3: Начальный экран + Клавиатура + Падающие объекты ====================
+// ==================== УРОВЕНЬ 3: Плашка перед каждым заданием + Клавиатура + Падающие объекты ====================
 function initRoundLevel3(q) {
-    controlsHint.textContent = 'Клавиши ← → (или A / D) двигают балку. Пробел — импульс (сбить ближайший объект).';
+    controlsHint.textContent = '← → (A / D) — двигать балку | Пробел — импульс';
     tray.style.display = 'none';
     arena.classList.add('level-3-arena');
 
@@ -496,14 +508,9 @@ function initRoundLevel3(q) {
 
     renderLevel3Arena();
 
-    // Начальный экран перед стартом 3 уровня (первый раунд ждёт нажатия кнопки «Начать»)
-    if (currentRound === 0) {
-        isPaused = true;
-        showLevel3StartScreen(q);
-        return;
-    }
-
-    startLevel3Play();
+    // Перед КАЖДЫМ заданием на 3 уровне показываем плашку с его описанием и кнопкой «Начать»
+    isPaused = true;
+    showLevel3StartScreen(q);
 }
 
 function showLevel3StartScreen(q) {
@@ -513,11 +520,11 @@ function showLevel3StartScreen(q) {
 
     const title = document.createElement('div');
     title.className = 'l3-start-title';
-    title.textContent = 'Уровень 3: Космический микс и аномалии';
+    title.textContent = `Задание ${currentRound + 1} из ${levelQuestions.length}`;
 
     const desc = document.createElement('p');
     desc.className = 'l3-start-desc';
-    desc.textContent = `Задание: сверху будут падать планеты, звёзды и сверхмассивные объекты. Двигайте балку клавишами ← → (A / D), чтобы поймать нужные тела левым или правым крылом и выровнять баланс. Пробел сбивает ближайший объект. Первая цель: ${q.text}`;
+    desc.textContent = q.text;
 
     const startBtn = document.createElement('button');
     startBtn.id = 'l3-start-btn';
@@ -586,7 +593,7 @@ function triggerGravityPulse() {
     const removed = fallingItems.splice(lowestIdx, 1)[0];
     removed.el.remove();
     spaceCooldown = 0.9;
-    showFeedback(`Импульс оттолкнул объект: ${removed.obj.name}`, true);
+    showFeedback(`Сбит: ${removed.obj.name}`, true);
 }
 
 function renderLevel3Arena() {
@@ -708,7 +715,7 @@ function handleCatchLevel3(q, obj, onLeft) {
     if (q.forbidDanger && obj.subType === 'danger') {
         lives3--;
         shakeCurrentBeam();
-        showFeedback(`Поймана аномалия ${obj.name}! -15 баллов`, false);
+        showFeedback('Аномалия! (-15 баллов)', false);
         if (!addScore(-15)) return true;
         if (lives3 <= 0) {
             endGame(false, 'Стабилизатор разрушен опасными аномалиями!');
@@ -732,7 +739,7 @@ function handleCatchLevel3(q, obj, onLeft) {
     const diff = Math.abs(rightMass3 - leftMass3);
     if (diff <= 2 && (!q.needExtreme || caughtExtreme)) {
         document.getElementById('beam').classList.add('balanced');
-        showFeedback('Гравитация уравновешена! +40 баллов', true);
+        showFeedback('Успех! (+40 баллов)', true);
         if (!addScore(40)) return true;
         stopLevel3Loop();
         advanceRoundWithDelay();
@@ -742,7 +749,7 @@ function handleCatchLevel3(q, obj, onLeft) {
     if (diff > 15) {
         lives3--;
         shakeCurrentBeam();
-        showFeedback(`Критический перекос! -15 баллов (осталось защиты: ${lives3})`, false);
+        showFeedback('Перекос! (-15 баллов)', false);
         if (!addScore(-15)) return true;
         if (lives3 <= 0) {
             endGame(false, 'Критический перекос: балка перевернулась!');
@@ -789,21 +796,28 @@ finishLevelBtn.addEventListener('click', () => {
     stopLevel3Loop();
     isTransitioning = true;
 
-    // Переход на следующий уровень только при успешном прохождении текущего (минимум 3 из 4 заданий)
     if (currentRound >= 3) {
         onLevelCompleted();
         return;
     }
 
-    modalTitle.textContent = `Уровень ${currentLevel} не пройден`;
-    modalText.textContent = `Решено заданий: ${currentRound} из ${levelQuestions.length} (нужно минимум 3). Переход на следующий уровень невозможен.`;
+    modalTitle.textContent = `Уровень ${currentLevel} завершён`;
+    modalText.textContent = `Решено заданий: ${currentRound} из ${levelQuestions.length}. Выберите дальнейшее действие:`;
     modalButtons.innerHTML = '';
 
+    if (currentLevel < 3) {
+        const nextBtn = document.createElement('button');
+        nextBtn.className = 'btn btn-primary';
+        nextBtn.textContent = `Уровень ${currentLevel + 1}`;
+        nextBtn.addEventListener('click', () => startLevel(currentLevel + 1));
+        modalButtons.appendChild(nextBtn);
+    }
+
     const ratingBtn = document.createElement('button');
-    ratingBtn.className = 'btn btn-primary';
+    ratingBtn.className = 'btn';
     ratingBtn.textContent = 'Перейти к рейтингу';
     ratingBtn.addEventListener('click', () => {
-        endGame(false, `Досрочное завершение на уровне ${currentLevel} (${currentRound}/${levelQuestions.length} заданий).`);
+        endGame(false, `Завершено на уровне ${currentLevel} (${currentRound}/${levelQuestions.length} заданий).`);
     });
     modalButtons.appendChild(ratingBtn);
 

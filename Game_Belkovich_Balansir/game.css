@@ -195,6 +195,10 @@ body.game-page {
     margin-bottom: 4px;
 }
 
+.top-question:empty {
+    display: none;
+}
+
 .top-hint {
     font-size: 13px;
     color: #94a3b8;
@@ -271,6 +275,35 @@ body.game-page {
     width: 100%;
     padding: 12px 10px;
     font-size: 14px;
+}
+
+.level-switcher {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.lvl-btn {
+    flex: 1;
+    padding: 5px 0;
+    border: 1px solid #475569;
+    border-radius: 5px;
+    background-color: #030408;
+    color: #cbd5e1;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.lvl-btn:hover {
+    border-color: #60a5fa;
+    color: #ffffff;
+}
+
+.lvl-btn.active {
+    background-color: #2563eb;
+    border-color: #60a5fa;
+    color: #ffffff;
 }
 
 /* Центральная игровая зона (без тесной рамки) */
