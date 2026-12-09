@@ -318,6 +318,10 @@ body.game-page {
     pointer-events: none;
 }
 
+.balance-status.center-only {
+    justify-content: center;
+}
+
 .beam-wrapper {
     position: relative;
     width: 96%;

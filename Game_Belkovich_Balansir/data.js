@@ -188,7 +188,7 @@ function buildLevel2Question(rule, stars) {
             || stars.find(s => !leftIds.has(s.id) && s.mass * 2 !== chosenLeft.moment)
             || stars[stars.length - 1];
         initRight2 = decoy;
-        text = `Убери лишнюю звезду (перетащи или ПКМ) и уравновесь момент ${chosenLeft.moment}`;
+        text = `Убери лишнюю звезду (перетащи в лоток) и уравновесь момент ${chosenLeft.moment}`;
     } else if (rule === 'no_red') {
         text = `Уравновесь момент ${chosenLeft.moment}, НЕ используя красные звёзды`;
     } else {

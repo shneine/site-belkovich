@@ -213,10 +213,8 @@ function renderLevel1(q) {
     const angle = Math.max(-16, Math.min(16, diff * 2.5));
 
     arena.innerHTML = `
-        <div class="balance-status">
-            <span>Слева (эталон): <strong>${q.targetMass}</strong></span>
+        <div class="balance-status center-only">
             <span>Крен: <strong>${Math.round(angle)}°</strong></span>
-            <span>Справа: <strong>${rightMass}</strong></span>
         </div>
         <div class="beam-wrapper">
             <div id="beam" class="beam" style="transform: rotate(${angle}deg);">
@@ -310,9 +308,9 @@ function checkLevel1Win(q) {
     }
 }
 
-// ==================== УРОВЕНЬ 2: Перетаскивание на плечи (×1 / ×2) + 2×ЛКМ + ПКМ ====================
+// ==================== УРОВЕНЬ 2: Перетаскивание на плечи (×1 / ×2) ====================
 function initRoundLevel2(q) {
-    controlsHint.textContent = 'Перетаскивайте звёзды на плечи (×1 или ×2) или между ними. Также работают двойной клик и правый клик.';
+    controlsHint.textContent = 'Перетаскивайте звёзды на плечи (×1 или ×2), меняйте местами или возвращайте в лоток.';
     const leftIds = new Set([q.leftSlot1?.id, q.leftSlot2?.id].filter(Boolean));
     const rightInitIds = new Set([q.initRight1?.id, q.initRight2?.id].filter(Boolean));
     const stars = SPACE_OBJECTS.filter(o => o.category === 'star' && !leftIds.has(o.id) && !rightInitIds.has(o.id));
@@ -329,10 +327,8 @@ function renderLevel2(q) {
     const angle = Math.max(-16, Math.min(16, diff * 2));
 
     arena.innerHTML = `
-        <div class="balance-status">
-            <span>Момент слева: <strong>${q.targetMoment}</strong></span>
+        <div class="balance-status center-only">
             <span>Крен: <strong>${Math.round(angle)}°</strong></span>
-            <span>Момент справа: <strong>${rightMoment}</strong></span>
         </div>
         <div class="beam-wrapper beam-turbulence">
             <div id="beam" class="beam" style="transform: rotate(${angle}deg);">
@@ -376,8 +372,6 @@ function renderLevel2(q) {
     ];
 
     rightSlotElems.forEach((slotEl, slotIdx) => {
-        slotEl.addEventListener('contextmenu', (e) => e.preventDefault());
-
         slotEl.addEventListener('dragover', (e) => {
             e.preventDefault();
             slotEl.classList.add('drop-target');
@@ -430,26 +424,6 @@ function renderLevel2(q) {
             dragItem = null;
         });
 
-        card.addEventListener('dblclick', () => {
-            if (isTransitioning) return;
-            const otherIdx = slotIdx === 0 ? 1 : 0;
-            const temp = rightSlots[otherIdx];
-            rightSlots[otherIdx] = star;
-            rightSlots[slotIdx] = temp;
-            renderLevel2(q);
-            checkLevel2Win(q);
-        });
-
-        card.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            if (isTransitioning) return;
-            rightSlots[slotIdx] = null;
-            trayItems.push(star);
-            showFeedback(`Звезда «${star.name}» убрана с балки`, true);
-            renderLevel2(q);
-            checkLevel2Win(q);
-        });
-
         slotEl.appendChild(card);
     });
 
@@ -466,30 +440,6 @@ function renderLevel2(q) {
             dragItem = null;
         });
 
-        card.addEventListener('dblclick', () => {
-            if (isTransitioning) return;
-            if (q.rule === 'no_red' && star.subType === 'red') {
-                shakeCurrentBeam();
-                showFeedback('Красные звёзды запрещены в этом раунде! (-10 баллов)', false);
-                addScore(-10);
-                return;
-            }
-
-            if (!rightSlots[0]) {
-                rightSlots[0] = star;
-            } else if (!rightSlots[1]) {
-                rightSlots[1] = star;
-            } else {
-                shakeCurrentBeam();
-                showFeedback('Оба слота заняты! Перетащите поверх или уберите правым кликом (-5 баллов)', false);
-                addScore(-5);
-                return;
-            }
-
-            trayItems.splice(idx, 1);
-            renderLevel2(q);
-            checkLevel2Win(q);
-        });
         tray.appendChild(card);
     });
 
