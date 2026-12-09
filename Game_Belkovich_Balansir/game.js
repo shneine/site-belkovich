@@ -10,9 +10,7 @@ const hudRound = document.getElementById('hud-round');
 const hudScore = document.getElementById('hud-score');
 const hudTimerBox = document.getElementById('hud-timer');
 const timerVal = document.getElementById('timer-val');
-const pauseBtn = document.getElementById('pause-btn');
 const finishLevelBtn = document.getElementById('finish-level-btn');
-const levelBtns = Array.from(document.querySelectorAll('.lvl-btn'));
 const questionText = document.getElementById('question-text');
 const controlsHint = document.getElementById('controls-hint');
 const feedbackEl = document.getElementById('feedback');
@@ -75,14 +73,6 @@ function updateHud() {
         hudTimerBox.classList.add('low');
     } else {
         hudTimerBox.classList.remove('low');
-    }
-
-    levelBtns.forEach(btn => {
-        btn.classList.toggle('active', Number(btn.dataset.level) === currentLevel);
-    });
-
-    if (pauseBtn) {
-        pauseBtn.style.display = currentLevel === 3 ? 'block' : 'none';
     }
 }
 
@@ -167,7 +157,6 @@ function startLevel(level) {
     currentRound = 0;
     isPaused = false;
     isTransitioning = false;
-    if (pauseBtn) pauseBtn.textContent = 'Пауза (P)';
     levelQuestions = generateQuestionsForLevel(level);
     startTimer();
     startRound();
@@ -181,7 +170,6 @@ function startRound() {
 
     isPaused = false;
     isTransitioning = false;
-    if (pauseBtn) pauseBtn.textContent = 'Пауза (P)';
     feedbackEl.textContent = '';
     feedbackEl.className = 'feedback-line';
     arena.classList.remove('level-3-arena');
@@ -209,15 +197,7 @@ function advanceRoundWithDelay() {
     }, 850);
 }
 
-// Свободный переход между уровнями по кнопкам слева
-levelBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-        const targetLvl = Number(btn.dataset.level);
-        if (targetLvl) startLevel(targetLvl);
-    });
-});
-
-// ==================== УРОВЕНЬ 1: Drag & Drop + Hover ====================
+// ==================== УРОВЕНЬ 1: Двойной клик + Hover ====================
 function initRoundLevel1(q) {
     controlsHint.textContent = '';
     const leftIds = new Set(q.leftObjects.map(p => p.id));
@@ -264,15 +244,8 @@ function renderLevel1(q) {
 
     rightItems.forEach((p, idx) => {
         const card = createObjectCard(p, 'in-slot');
-        card.draggable = true;
-        card.addEventListener('dragstart', () => {
-            dragItem = { obj: p, index: idx };
-            dragSource = 'right';
-        });
-        card.addEventListener('dragend', () => {
-            dragItem = null;
-        });
-        card.addEventListener('click', () => {
+        card.style.cursor = 'pointer';
+        card.addEventListener('dblclick', () => {
             if (isTransitioning) return;
             rightItems.splice(idx, 1);
             trayItems.push(p);
@@ -285,67 +258,35 @@ function renderLevel1(q) {
     tray.innerHTML = '';
     trayItems.forEach((p, idx) => {
         const card = createObjectCard(p, '');
-        card.draggable = true;
-        card.addEventListener('dragstart', () => {
-            dragItem = { obj: p, index: idx };
-            dragSource = 'tray';
-        });
-        card.addEventListener('dragend', () => {
-            dragItem = null;
+        card.style.cursor = 'pointer';
+        card.addEventListener('dblclick', () => {
+            if (isTransitioning) return;
+            if (q.rule === 'giant' && p.subType !== 'giant') {
+                shakeCurrentBeam();
+                showFeedback('Ошибка: нужны только газовые гиганты! (-5 баллов)', false);
+                addScore(-5);
+                return;
+            }
+            if (q.rule === 'rocky' && p.subType !== 'rocky') {
+                shakeCurrentBeam();
+                showFeedback('Ошибка: нужны только каменистые планеты! (-5 баллов)', false);
+                addScore(-5);
+                return;
+            }
+            if (q.rule === 'count2' && rightItems.length >= 2) {
+                shakeCurrentBeam();
+                showFeedback('По условию можно поставить ровно 2 планеты! (-5 баллов)', false);
+                addScore(-5);
+                return;
+            }
+
+            trayItems.splice(idx, 1);
+            rightItems.push(p);
+            renderLevel1(q);
+            checkLevel1Win(q);
         });
         tray.appendChild(card);
     });
-
-    rightZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        rightZone.classList.add('drop-target');
-    });
-    rightZone.addEventListener('dragleave', () => {
-        rightZone.classList.remove('drop-target');
-    });
-    rightZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        rightZone.classList.remove('drop-target');
-        if (isTransitioning || !dragItem || dragSource !== 'tray') return;
-
-        const dropped = dragItem.obj;
-        if (q.rule === 'giant' && dropped.subType !== 'giant') {
-            shakeCurrentBeam();
-            showFeedback('Ошибка: нужны только газовые гиганты! (-5 баллов)', false);
-            addScore(-5);
-            return;
-        }
-        if (q.rule === 'rocky' && dropped.subType !== 'rocky') {
-            shakeCurrentBeam();
-            showFeedback('Ошибка: нужны только каменистые планеты! (-5 баллов)', false);
-            addScore(-5);
-            return;
-        }
-        if (q.rule === 'count2' && rightItems.length >= 2) {
-            shakeCurrentBeam();
-            showFeedback('По условию можно поставить ровно 2 планеты! (-5 баллов)', false);
-            addScore(-5);
-            return;
-        }
-
-        trayItems.splice(dragItem.index, 1);
-        rightItems.push(dropped);
-        dragItem = null;
-        renderLevel1(q);
-        checkLevel1Win(q);
-    });
-
-    tray.ondragover = (e) => e.preventDefault();
-    tray.ondrop = (e) => {
-        e.preventDefault();
-        if (isTransitioning || !dragItem || dragSource !== 'right') return;
-        const returned = dragItem.obj;
-        rightItems.splice(dragItem.index, 1);
-        trayItems.push(returned);
-        dragItem = null;
-        renderLevel1(q);
-        checkLevel1Win(q);
-    };
 }
 
 function checkLevel1Win(q) {
@@ -585,9 +526,9 @@ function checkLevel2Win(q) {
     }
 }
 
-// ==================== УРОВЕНЬ 3: Клавиатура + Падающие объекты + Пауза ====================
+// ==================== УРОВЕНЬ 3: Начальный экран + Клавиатура + Падающие объекты ====================
 function initRoundLevel3(q) {
-    controlsHint.textContent = 'Клавиши ← → (или A / D) двигают балку. Пробел — импульс. P — пауза.';
+    controlsHint.textContent = 'Клавиши ← → (или A / D) двигают балку. Пробел — импульс (сбить ближайший объект).';
     tray.style.display = 'none';
     arena.classList.add('level-3-arena');
 
@@ -605,6 +546,46 @@ function initRoundLevel3(q) {
 
     renderLevel3Arena();
 
+    // Начальный экран перед стартом 3 уровня (первый раунд ждёт нажатия кнопки «Начать»)
+    if (currentRound === 0) {
+        isPaused = true;
+        showLevel3StartScreen(q);
+        return;
+    }
+
+    startLevel3Play();
+}
+
+function showLevel3StartScreen(q) {
+    const screen = document.createElement('div');
+    screen.id = 'l3-start-screen';
+    screen.className = 'l3-start-screen';
+
+    const title = document.createElement('div');
+    title.className = 'l3-start-title';
+    title.textContent = 'Уровень 3: Космический микс и аномалии';
+
+    const desc = document.createElement('p');
+    desc.className = 'l3-start-desc';
+    desc.textContent = `Задание: сверху будут падать планеты, звёзды и сверхмассивные объекты. Двигайте балку клавишами ← → (A / D), чтобы поймать нужные тела левым или правым крылом и выровнять баланс. Пробел сбивает ближайший объект. Первая цель: ${q.text}`;
+
+    const startBtn = document.createElement('button');
+    startBtn.id = 'l3-start-btn';
+    startBtn.className = 'btn btn-primary';
+    startBtn.textContent = 'Начать';
+    startBtn.addEventListener('click', () => {
+        screen.remove();
+        isPaused = false;
+        startLevel3Play();
+    });
+
+    screen.appendChild(title);
+    screen.appendChild(desc);
+    screen.appendChild(startBtn);
+    arena.appendChild(screen);
+}
+
+function startLevel3Play() {
     window.addEventListener('keydown', handleKeyDown3);
     window.addEventListener('keyup', handleKeyUp3);
 
@@ -621,58 +602,11 @@ function stopLevel3Loop() {
     window.removeEventListener('keyup', handleKeyUp3);
     fallingItems.forEach(f => f.el.remove());
     fallingItems = [];
-    const oldOverlay = document.getElementById('pause-overlay');
-    if (oldOverlay) oldOverlay.remove();
-}
-
-function togglePauseLevel3() {
-    if (currentLevel !== 3 || isTransitioning) return;
-
-    isPaused = !isPaused;
-    keysPressed = {};
-
-    if (isPaused) {
-        if (rafId) {
-            cancelAnimationFrame(rafId);
-            rafId = null;
-        }
-        if (pauseBtn) pauseBtn.textContent = 'Продолжить (P)';
-
-        const overlay = document.createElement('div');
-        overlay.id = 'pause-overlay';
-        overlay.className = 'pause-overlay';
-        overlay.innerHTML = '<div class="pause-title">ПАУЗА</div>';
-
-        const resumeBtn = document.createElement('button');
-        resumeBtn.className = 'btn btn-primary';
-        resumeBtn.textContent = 'Продолжить игру';
-        resumeBtn.addEventListener('click', togglePauseLevel3);
-        overlay.appendChild(resumeBtn);
-
-        arena.appendChild(overlay);
-    } else {
-        if (pauseBtn) pauseBtn.textContent = 'Пауза (P)';
-        const overlay = document.getElementById('pause-overlay');
-        if (overlay) overlay.remove();
-
-        lastFrameTime = performance.now();
-        rafId = requestAnimationFrame(loopLevel3);
-    }
-}
-
-if (pauseBtn) {
-    pauseBtn.addEventListener('click', togglePauseLevel3);
+    const oldStart = document.getElementById('l3-start-screen');
+    if (oldStart) oldStart.remove();
 }
 
 function handleKeyDown3(e) {
-    if (e.code === 'KeyP' || e.code === 'Escape') {
-        if (currentLevel === 3 && !isTransitioning) {
-            e.preventDefault();
-            togglePauseLevel3();
-        }
-        return;
-    }
-
     if (isPaused) return;
 
     keysPressed[e.code] = true;
@@ -905,28 +839,21 @@ finishLevelBtn.addEventListener('click', () => {
     stopLevel3Loop();
     isTransitioning = true;
 
+    // Переход на следующий уровень только при успешном прохождении текущего (минимум 3 из 4 заданий)
     if (currentRound >= 3) {
         onLevelCompleted();
         return;
     }
 
-    modalTitle.textContent = `Уровень ${currentLevel} завершён`;
-    modalText.textContent = `Решено заданий: ${currentRound} из ${levelQuestions.length}. Выберите дальнейшее действие:`;
+    modalTitle.textContent = `Уровень ${currentLevel} не пройден`;
+    modalText.textContent = `Решено заданий: ${currentRound} из ${levelQuestions.length} (нужно минимум 3). Переход на следующий уровень невозможен.`;
     modalButtons.innerHTML = '';
 
-    if (currentLevel < 3) {
-        const nextBtn = document.createElement('button');
-        nextBtn.className = 'btn btn-primary';
-        nextBtn.textContent = `Уровень ${currentLevel + 1}`;
-        nextBtn.addEventListener('click', () => startLevel(currentLevel + 1));
-        modalButtons.appendChild(nextBtn);
-    }
-
     const ratingBtn = document.createElement('button');
-    ratingBtn.className = 'btn';
-    ratingBtn.textContent = 'К рейтингу (завершить)';
+    ratingBtn.className = 'btn btn-primary';
+    ratingBtn.textContent = 'Перейти к рейтингу';
     ratingBtn.addEventListener('click', () => {
-        endGame(false, `Завершено на уровне ${currentLevel} (${currentRound}/${levelQuestions.length} заданий).`);
+        endGame(false, `Досрочное завершение на уровне ${currentLevel} (${currentRound}/${levelQuestions.length} заданий).`);
     });
     modalButtons.appendChild(ratingBtn);
 

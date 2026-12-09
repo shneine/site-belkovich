@@ -273,44 +273,6 @@ body.game-page {
     font-size: 14px;
 }
 
-.side-pause-btn {
-    width: 100%;
-    padding: 10px;
-    font-size: 14px;
-    background-color: #1e293b;
-    border-color: #facc15;
-    color: #fef08a;
-}
-
-.level-switcher {
-    display: flex;
-    gap: 6px;
-    margin-top: 6px;
-}
-
-.lvl-btn {
-    flex: 1;
-    padding: 5px 0;
-    border: 1px solid #475569;
-    border-radius: 5px;
-    background-color: #030408;
-    color: #cbd5e1;
-    font-size: 14px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.lvl-btn:hover {
-    border-color: #60a5fa;
-    color: #ffffff;
-}
-
-.lvl-btn.active {
-    background-color: #2563eb;
-    border-color: #60a5fa;
-    color: #ffffff;
-}
-
 /* Центральная игровая зона (без тесной рамки) */
 .center-game {
     flex: 1;
@@ -426,24 +388,32 @@ body.game-page {
     border-bottom: 36px solid #475569;
 }
 
-/* Оверлей паузы для 3 уровня */
-.pause-overlay {
+/* Начальный экран перед 3 уровнем */
+.l3-start-screen {
     position: absolute;
     inset: 0;
-    background-color: rgba(3, 4, 10, 0.78);
+    background-color: rgba(3, 4, 10, 0.92);
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
+    text-align: center;
+    padding: 24px;
     gap: 14px;
     z-index: 10;
 }
 
-.pause-title {
-    font-size: 32px;
+.l3-start-title {
+    font-size: 26px;
     font-weight: bold;
-    letter-spacing: 3px;
-    color: #facc15;
+    color: #93c5fd;
+}
+
+.l3-start-desc {
+    max-width: 560px;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #e2e8f0;
 }
 
 /* Зоны на балке */

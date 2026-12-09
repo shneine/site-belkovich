@@ -17,7 +17,7 @@
 
     <!-- Боковые панели и просторная центральная игра -->
     <div class="game-layout">
-        <!-- Левая колонка: Пилот, Уровень (с переключателем), Задание -->
+        <!-- Левая колонка: Пилот, Уровень, Задание -->
         <aside class="side-hud side-left">
             <div class="stat-card">
                 <span class="stat-label">Пилот</span>
@@ -26,11 +26,6 @@
             <div class="stat-card">
                 <span class="stat-label">Уровень</span>
                 <strong id="hud-level" class="stat-val">1 / 3</strong>
-                <div class="level-switcher">
-                    <button type="button" class="lvl-btn active" data-level="1">1</button>
-                    <button type="button" class="lvl-btn" data-level="2">2</button>
-                    <button type="button" class="lvl-btn" data-level="3">3</button>
-                </div>
             </div>
             <div class="stat-card">
                 <span class="stat-label">Задание</span>
@@ -45,7 +40,7 @@
             <div id="hover-info" class="hover-info">Наведите на космический объект, чтобы увидеть его свойства</div>
         </main>
 
-        <!-- Правая колонка: Таймер, Баллы, Пауза (на 3 ур.), Завершить -->
+        <!-- Правая колонка: Таймер, Баллы, Завершить уровень -->
         <aside class="side-hud side-right">
             <div id="hud-timer" class="stat-card hud-timer">
                 <span class="stat-label">Таймер</span>
@@ -55,7 +50,6 @@
                 <span class="stat-label">Баллы</span>
                 <strong id="hud-score" class="stat-val">30</strong>
             </div>
-            <button type="button" id="pause-btn" class="btn side-pause-btn" style="display: none;">Пауза (P)</button>
             <button type="button" id="finish-level-btn" class="btn btn-danger side-finish-btn">Завершить уровень</button>
         </aside>
     </div>
