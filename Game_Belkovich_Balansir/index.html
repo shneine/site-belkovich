@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Космический Балансир — Заставка</title>
+    <link rel="stylesheet" href="game.css">
+</head>
+<body>
+    <div class="page-card">
+        <h1 class="game-title">БАЛАНСИР</h1>
+        <p class="game-subtitle">Космическая игра на удержание гравитационного равновесия</p>
+
+        <div class="auth-box">
+            <label for="player-name">Введите имя пилота:</label>
+            <input type="text" id="player-name" class="name-input" placeholder="Например: Никита" maxlength="20">
+            <div id="auth-error" class="error-text"></div>
+            <button type="button" id="start-btn" class="btn btn-primary">Начать игру</button>
+        </div>
+
+        <div class="levels-preview">
+            <div class="level-info-card">
+                <h3>Уровень 1: Планеты</h3>
+                <p>Перетаскивайте планеты (Drag & Drop) на правую чашу, чтобы уравновесить балку и выполнить условие вопроса.</p>
+            </div>
+            <div class="level-info-card">
+                <h3>Уровень 2: Звёзды</h3>
+                <p>Учитывайте плечо рычага (×1 и ×2). Двойной клик — переложить звезду, правый клик — сбросить лишнюю.</p>
+            </div>
+            <div class="level-info-card">
+                <h3>Уровень 3: Мега-объекты</h3>
+                <p>Клавиши ← → (или A / D) двигают балку. Ловите падающие объекты и сбивайте лишние Пробелом.</p>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <a href="rating.html" class="btn">Рейтинг игроков</a>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="index.js"></script>
+</body>
+</html>
