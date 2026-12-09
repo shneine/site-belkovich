@@ -45,7 +45,6 @@ function shuffleArray(arr) {
     return copy;
 }
 
-// Генерация 4 случайных вопросов для выбранного уровня
 function generateQuestionsForLevel(level) {
     const rules = shuffleArray(QUESTION_COLLECTION[level]);
 
@@ -62,85 +61,145 @@ function generateQuestionsForLevel(level) {
     return rules.map(rule => buildLevel3Question(rule));
 }
 
+function getPlanetSubsets(planets) {
+    const subsets = [];
+    for (let mask = 1; mask < (1 << planets.length); mask++) {
+        const group = [];
+        for (let i = 0; i < planets.length; i++) {
+            if (mask & (1 << i)) group.push(planets[i]);
+        }
+        if (group.length <= 3) subsets.push(group);
+    }
+    return subsets;
+}
+
+function massSignature(arr) {
+    return arr.map(p => p.mass).sort((a, b) => a - b).join('+');
+}
+
 function buildLevel1Question(rule, planets) {
-    let picked = [];
-    let text = '';
+    const subsets = shuffleArray(getPlanetSubsets(planets));
+    let chosenLeft = null;
+    let targetMass = 0;
 
-    if (rule === 'giant') {
-        const giants = shuffleArray(planets.filter(p => p.subType === 'giant'));
-        picked = giants.slice(0, Math.random() < 0.5 ? 1 : 2);
-        const targetMass = picked.reduce((s, p) => s + p.mass, 0);
-        text = `Уравновесь массу ${targetMass}, используя ТОЛЬКО газовые гиганты`;
-        return { rule, targetMass, leftObjects: picked, text };
+    // Подбираем пару для левой и правой чаши без пересечения планет и с разными комбинациями весов
+    for (const right of subsets) {
+        if (rule === 'giant' && !right.every(p => p.subType === 'giant')) continue;
+        if (rule === 'rocky' && !right.every(p => p.subType === 'rocky')) continue;
+        if (rule === 'count2' && right.length !== 2) continue;
+
+        const sum = right.reduce((s, p) => s + p.mass, 0);
+        if (rule === 'any' && sum < 3) continue;
+
+        const rightIds = new Set(right.map(p => p.id));
+        const rSig = massSignature(right);
+
+        const left = subsets.find(l => {
+            if (l.some(p => rightIds.has(p.id))) return false;
+            if (l.reduce((s, p) => s + p.mass, 0) !== sum) return false;
+            return massSignature(l) !== rSig;
+        });
+
+        if (left) {
+            chosenLeft = left;
+            targetMass = sum;
+            break;
+        }
     }
 
-    if (rule === 'rocky') {
-        const rocky = shuffleArray(planets.filter(p => p.subType === 'rocky'));
-        picked = rocky.slice(0, 2);
-        const targetMass = picked.reduce((s, p) => s + p.mass, 0);
-        text = `Уравновесь массу ${targetMass}, используя ТОЛЬКО каменистые планеты`;
-        return { rule, targetMass, leftObjects: picked, text };
-    }
+    let text = `Уравновесь массу ${targetMass} любыми оставшимися планетами`;
+    if (rule === 'giant') text = `Набери массу ${targetMass}, используя ТОЛЬКО газовые гиганты`;
+    if (rule === 'rocky') text = `Набери массу ${targetMass}, используя ТОЛЬКО каменистые планеты`;
+    if (rule === 'count2') text = `Уравновесь массу ${targetMass}, поставив справа РОВНО 2 планеты`;
 
-    if (rule === 'count2') {
-        picked = shuffleArray(planets).slice(0, 2);
-        const targetMass = picked.reduce((s, p) => s + p.mass, 0);
-        text = `Уравновесь массу ${targetMass}, поставив справа РОВНО 2 планеты`;
-        return { rule, targetMass, leftObjects: picked, text };
-    }
+    return { rule, targetMass, leftObjects: chosenLeft, text };
+}
 
-    picked = shuffleArray(planets).slice(0, Math.random() < 0.4 ? 1 : 2);
-    const targetMass = picked.reduce((s, p) => s + p.mass, 0);
-    text = `Уравновесь массу ${targetMass} любыми планетами`;
-    return { rule: 'any', targetMass, leftObjects: picked, text };
+function getStarConfigs(stars) {
+    const configs = [];
+    for (let i = -1; i < stars.length; i++) {
+        for (let j = -1; j < stars.length; j++) {
+            if (i === -1 && j === -1) continue;
+            if (i === j) continue;
+            const s1 = i >= 0 ? stars[i] : null;
+            const s2 = j >= 0 ? stars[j] : null;
+            const moment = (s1 ? s1.mass : 0) + (s2 ? s2.mass * 2 : 0);
+            configs.push({ s1, s2, moment });
+        }
+    }
+    return configs;
 }
 
 function buildLevel2Question(rule, stars) {
-    const pool = rule === 'no_red'
-        ? stars.filter(s => s.subType !== 'red')
-        : stars;
+    const allConfigs = shuffleArray(getStarConfigs(stars));
 
-    const shuffled = shuffleArray(pool);
-    const leftSlot1 = Math.random() < 0.5 ? shuffled[0] : null;
-    const leftSlot2 = shuffled[1];
-    const targetMoment = (leftSlot1 ? leftSlot1.mass : 0) + leftSlot2.mass * 2;
+    if (rule === 'move_arm') {
+        for (const solo of shuffleArray(stars)) {
+            const moment = solo.mass * 2;
+            const left = allConfigs.find(c =>
+                c.moment === moment &&
+                c.s1?.id !== solo.id &&
+                c.s2?.id !== solo.id
+            );
+            if (left) {
+                return {
+                    rule,
+                    targetMoment: moment,
+                    leftSlot1: left.s1,
+                    leftSlot2: left.s2,
+                    initRight1: solo,
+                    initRight2: null,
+                    text: `Перетащи звезду на плечо ×2 (или дополни балку), чтобы момент стал ${moment}`
+                };
+            }
+        }
+    }
+
+    let chosenRight = null;
+    let chosenLeft = null;
+
+    for (const right of allConfigs) {
+        if (rule === 'use_x2' && !right.s2) continue;
+        if (rule === 'no_red') {
+            if ((right.s1 && right.s1.subType === 'red') || (right.s2 && right.s2.subType === 'red')) continue;
+        }
+
+        const rightIds = new Set([right.s1?.id, right.s2?.id].filter(Boolean));
+        const left = allConfigs.find(l => {
+            if (l.moment !== right.moment) return false;
+            const lIds = [l.s1?.id, l.s2?.id].filter(Boolean);
+            return !lIds.some(id => rightIds.has(id));
+        });
+
+        if (left) {
+            chosenRight = right;
+            chosenLeft = left;
+            break;
+        }
+    }
 
     let initRight1 = null;
     let initRight2 = null;
     let text = '';
 
     if (rule === 'clear_wrong') {
-        // Ставим лишнюю тяжёлую звезду на правую сторону, чтобы её убрали ПКМ
-        const decoy = stars.find(s => s !== leftSlot1 && s !== leftSlot2 && s.mass * 2 > targetMoment)
-            || stars.find(s => s.mass * 2 !== targetMoment && s.mass !== targetMoment)
+        const leftIds = new Set([chosenLeft.s1?.id, chosenLeft.s2?.id].filter(Boolean));
+        const decoy = stars.find(s => !leftIds.has(s.id) && s.mass * 2 > chosenLeft.moment)
+            || stars.find(s => !leftIds.has(s.id) && s.mass * 2 !== chosenLeft.moment)
             || stars[stars.length - 1];
         initRight2 = decoy;
-        text = `Сбрось лишнюю звезду (ПКМ) и уравновесь момент ${targetMoment} (2× клик)`;
-    } else if (rule === 'move_arm') {
-        // Кладём нужную звезду не на то плечо (×1 вместо ×2)
-        const solo = shuffled[0];
-        const moment = solo.mass * 2;
-        initRight1 = solo;
-        return {
-            rule,
-            targetMoment: moment,
-            leftSlot1: null,
-            leftSlot2: solo,
-            initRight1,
-            initRight2: null,
-            text: `Переложи звезду на нужное плечо (2× клик), чтобы момент стал ${moment}`
-        };
+        text = `Убери лишнюю звезду (перетащи или ПКМ) и уравновесь момент ${chosenLeft.moment}`;
     } else if (rule === 'no_red') {
-        text = `Уравновесь момент ${targetMoment}, НЕ используя красные звёзды`;
+        text = `Уравновесь момент ${chosenLeft.moment}, НЕ используя красные звёзды`;
     } else {
-        text = `Уравновесь момент ${targetMoment}, обязательно используя дальнее плечо (×2)`;
+        text = `Уравновесь момент ${chosenLeft.moment}, обязательно используя дальнее плечо (×2)`;
     }
 
     return {
         rule,
-        targetMoment,
-        leftSlot1,
-        leftSlot2,
+        targetMoment: chosenLeft.moment,
+        leftSlot1: chosenLeft.s1,
+        leftSlot2: chosenLeft.s2,
         initRight1,
         initRight2,
         text
