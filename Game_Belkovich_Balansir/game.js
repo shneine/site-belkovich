@@ -10,7 +10,9 @@ const hudRound = document.getElementById('hud-round');
 const hudScore = document.getElementById('hud-score');
 const hudTimerBox = document.getElementById('hud-timer');
 const timerVal = document.getElementById('timer-val');
+const pauseBtn = document.getElementById('pause-btn');
 const finishLevelBtn = document.getElementById('finish-level-btn');
+const levelBtns = Array.from(document.querySelectorAll('.lvl-btn'));
 const questionText = document.getElementById('question-text');
 const controlsHint = document.getElementById('controls-hint');
 const feedbackEl = document.getElementById('feedback');
@@ -31,6 +33,7 @@ let score = 30;
 let timeLeft = 75;
 let timerId = null;
 let isPaused = false;
+let isTransitioning = false;
 let levelQuestions = [];
 
 // Настройки времени и названий уровней
@@ -67,10 +70,19 @@ function updateHud() {
     hudRound.textContent = `${Math.min(currentRound + 1, levelQuestions.length)} / ${levelQuestions.length}`;
     hudScore.textContent = score;
     timerVal.textContent = timeLeft;
+
     if (timeLeft <= 15) {
         hudTimerBox.classList.add('low');
     } else {
         hudTimerBox.classList.remove('low');
+    }
+
+    levelBtns.forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.level) === currentLevel);
+    });
+
+    if (pauseBtn) {
+        pauseBtn.style.display = currentLevel === 3 ? 'block' : 'none';
     }
 }
 
@@ -115,7 +127,7 @@ function createObjectCard(obj, extraClass) {
 
     const mass = document.createElement('div');
     mass.className = 'obj-mass';
-    mass.textContent = `⚖ ${obj.mass}`;
+    mass.textContent = `Вес: ${obj.mass}`;
 
     card.appendChild(orb);
     card.appendChild(name);
@@ -138,7 +150,7 @@ function startTimer() {
     updateHud();
 
     timerId = setInterval(() => {
-        if (isPaused) return;
+        if (isPaused || isTransitioning) return;
         timeLeft--;
         updateHud();
         if (timeLeft <= 0) {
@@ -150,9 +162,12 @@ function startTimer() {
 
 function startLevel(level) {
     stopLevel3Loop();
+    levelModal.classList.remove('show');
     currentLevel = level;
     currentRound = 0;
     isPaused = false;
+    isTransitioning = false;
+    if (pauseBtn) pauseBtn.textContent = 'Пауза (P)';
     levelQuestions = generateQuestionsForLevel(level);
     startTimer();
     startRound();
@@ -165,6 +180,8 @@ function startRound() {
     }
 
     isPaused = false;
+    isTransitioning = false;
+    if (pauseBtn) pauseBtn.textContent = 'Пауза (P)';
     feedbackEl.textContent = '';
     feedbackEl.className = 'feedback-line';
     arena.classList.remove('level-3-arena');
@@ -184,7 +201,7 @@ function startRound() {
 }
 
 function advanceRoundWithDelay() {
-    isPaused = true;
+    isTransitioning = true;
     setTimeout(() => {
         if (score <= 0) return;
         currentRound++;
@@ -192,9 +209,17 @@ function advanceRoundWithDelay() {
     }, 850);
 }
 
+// Свободный переход между уровнями по кнопкам слева
+levelBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const targetLvl = Number(btn.dataset.level);
+        if (targetLvl) startLevel(targetLvl);
+    });
+});
+
 // ==================== УРОВЕНЬ 1: Drag & Drop + Hover ====================
 function initRoundLevel1(q) {
-    controlsHint.textContent = 'Перетащите планеты (Drag & Drop) на правую чашу. Использовать планеты с левой чаши нельзя.';
+    controlsHint.textContent = '';
     const leftIds = new Set(q.leftObjects.map(p => p.id));
     const planets = SPACE_OBJECTS.filter(o => o.category === 'planet' && !leftIds.has(o.id));
     trayItems = shuffleArray(planets);
@@ -205,12 +230,12 @@ function initRoundLevel1(q) {
 function renderLevel1(q) {
     const rightMass = rightItems.reduce((s, p) => s + p.mass, 0);
     const diff = rightMass - q.targetMass;
-    const angle = Math.max(-25, Math.min(25, diff * 3));
+    const angle = Math.max(-16, Math.min(16, diff * 2.5));
 
     arena.innerHTML = `
         <div class="balance-status">
             <span>Слева (эталон): <strong>${q.targetMass}</strong></span>
-            <span>Крен: <strong>${angle}°</strong></span>
+            <span>Крен: <strong>${Math.round(angle)}°</strong></span>
             <span>Справа: <strong>${rightMass}</strong></span>
         </div>
         <div class="beam-wrapper">
@@ -248,7 +273,7 @@ function renderLevel1(q) {
             dragItem = null;
         });
         card.addEventListener('click', () => {
-            if (isPaused) return;
+            if (isTransitioning) return;
             rightItems.splice(idx, 1);
             trayItems.push(p);
             renderLevel1(q);
@@ -281,7 +306,7 @@ function renderLevel1(q) {
     rightZone.addEventListener('drop', (e) => {
         e.preventDefault();
         rightZone.classList.remove('drop-target');
-        if (isPaused || !dragItem || dragSource !== 'tray') return;
+        if (isTransitioning || !dragItem || dragSource !== 'tray') return;
 
         const dropped = dragItem.obj;
         if (q.rule === 'giant' && dropped.subType !== 'giant') {
@@ -313,7 +338,7 @@ function renderLevel1(q) {
     tray.ondragover = (e) => e.preventDefault();
     tray.ondrop = (e) => {
         e.preventDefault();
-        if (isPaused || !dragItem || dragSource !== 'right') return;
+        if (isTransitioning || !dragItem || dragSource !== 'right') return;
         const returned = dragItem.obj;
         rightItems.splice(dragItem.index, 1);
         trayItems.push(returned);
@@ -346,7 +371,7 @@ function checkLevel1Win(q) {
 
 // ==================== УРОВЕНЬ 2: Перетаскивание на плечи (×1 / ×2) + 2×ЛКМ + ПКМ ====================
 function initRoundLevel2(q) {
-    controlsHint.textContent = 'Перетаскивайте звёзды на плечи (×1 или ×2) или между ними. Также работают двойной клик (поменять плечо) и правый клик (убрать).';
+    controlsHint.textContent = 'Перетаскивайте звёзды на плечи (×1 или ×2) или между ними. Также работают двойной клик и правый клик.';
     const leftIds = new Set([q.leftSlot1?.id, q.leftSlot2?.id].filter(Boolean));
     const rightInitIds = new Set([q.initRight1?.id, q.initRight2?.id].filter(Boolean));
     const stars = SPACE_OBJECTS.filter(o => o.category === 'star' && !leftIds.has(o.id) && !rightInitIds.has(o.id));
@@ -360,12 +385,12 @@ function renderLevel2(q) {
     const m2 = rightSlots[1] ? rightSlots[1].mass * 2 : 0;
     const rightMoment = m1 + m2;
     const diff = rightMoment - q.targetMoment;
-    const angle = Math.max(-25, Math.min(25, diff * 2.5));
+    const angle = Math.max(-16, Math.min(16, diff * 2));
 
     arena.innerHTML = `
         <div class="balance-status">
             <span>Момент слева: <strong>${q.targetMoment}</strong></span>
-            <span>Крен: <strong>${angle}°</strong></span>
+            <span>Крен: <strong>${Math.round(angle)}°</strong></span>
             <span>Момент справа: <strong>${rightMoment}</strong></span>
         </div>
         <div class="beam-wrapper beam-turbulence">
@@ -412,7 +437,6 @@ function renderLevel2(q) {
     rightSlotElems.forEach((slotEl, slotIdx) => {
         slotEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
-        // Зона сброса (Drag & Drop) на плечо ×1 или ×2
         slotEl.addEventListener('dragover', (e) => {
             e.preventDefault();
             slotEl.classList.add('drop-target');
@@ -423,7 +447,7 @@ function renderLevel2(q) {
         slotEl.addEventListener('drop', (e) => {
             e.preventDefault();
             slotEl.classList.remove('drop-target');
-            if (isPaused || !dragItem) return;
+            if (isTransitioning || !dragItem) return;
 
             if (dragSource === 'tray') {
                 const droppedStar = dragItem.obj;
@@ -434,7 +458,6 @@ function renderLevel2(q) {
                     return;
                 }
                 trayItems.splice(dragItem.index, 1);
-                // Если в слоте уже стояла звезда — возвращаем её в лоток
                 if (rightSlots[slotIdx]) {
                     trayItems.push(rightSlots[slotIdx]);
                 }
@@ -466,9 +489,8 @@ function renderLevel2(q) {
             dragItem = null;
         });
 
-        // Двойной клик на балке меняет плечо ×1 ↔ ×2
         card.addEventListener('dblclick', () => {
-            if (isPaused) return;
+            if (isTransitioning) return;
             const otherIdx = slotIdx === 0 ? 1 : 0;
             const temp = rightSlots[otherIdx];
             rightSlots[otherIdx] = star;
@@ -477,10 +499,9 @@ function renderLevel2(q) {
             checkLevel2Win(q);
         });
 
-        // Правый клик (contextmenu) сбрасывает звезду обратно в лоток
         card.addEventListener('contextmenu', (e) => {
             e.preventDefault();
-            if (isPaused) return;
+            if (isTransitioning) return;
             rightSlots[slotIdx] = null;
             trayItems.push(star);
             showFeedback(`Звезда «${star.name}» убрана с балки`, true);
@@ -505,7 +526,7 @@ function renderLevel2(q) {
         });
 
         card.addEventListener('dblclick', () => {
-            if (isPaused) return;
+            if (isTransitioning) return;
             if (q.rule === 'no_red' && star.subType === 'red') {
                 shakeCurrentBeam();
                 showFeedback('Красные звёзды запрещены в этом раунде! (-10 баллов)', false);
@@ -534,7 +555,7 @@ function renderLevel2(q) {
     tray.ondragover = (e) => e.preventDefault();
     tray.ondrop = (e) => {
         e.preventDefault();
-        if (isPaused || !dragItem || dragSource !== 'slot') return;
+        if (isTransitioning || !dragItem || dragSource !== 'slot') return;
         const returned = rightSlots[dragItem.slotIdx];
         if (!returned) return;
         rightSlots[dragItem.slotIdx] = null;
@@ -564,9 +585,9 @@ function checkLevel2Win(q) {
     }
 }
 
-// ==================== УРОВЕНЬ 3: Клавиатура + Падающие объекты ====================
+// ==================== УРОВЕНЬ 3: Клавиатура + Падающие объекты + Пауза ====================
 function initRoundLevel3(q) {
-    controlsHint.textContent = 'Клавиши ← → (или A / D) двигают балку. Пробел — грави-импульс (сбить ближайший падающий объект).';
+    controlsHint.textContent = 'Клавиши ← → (или A / D) двигают балку. Пробел — импульс. P — пауза.';
     tray.style.display = 'none';
     arena.classList.add('level-3-arena');
 
@@ -600,11 +621,62 @@ function stopLevel3Loop() {
     window.removeEventListener('keyup', handleKeyUp3);
     fallingItems.forEach(f => f.el.remove());
     fallingItems = [];
+    const oldOverlay = document.getElementById('pause-overlay');
+    if (oldOverlay) oldOverlay.remove();
+}
+
+function togglePauseLevel3() {
+    if (currentLevel !== 3 || isTransitioning) return;
+
+    isPaused = !isPaused;
+    keysPressed = {};
+
+    if (isPaused) {
+        if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+        if (pauseBtn) pauseBtn.textContent = 'Продолжить (P)';
+
+        const overlay = document.createElement('div');
+        overlay.id = 'pause-overlay';
+        overlay.className = 'pause-overlay';
+        overlay.innerHTML = '<div class="pause-title">ПАУЗА</div>';
+
+        const resumeBtn = document.createElement('button');
+        resumeBtn.className = 'btn btn-primary';
+        resumeBtn.textContent = 'Продолжить игру';
+        resumeBtn.addEventListener('click', togglePauseLevel3);
+        overlay.appendChild(resumeBtn);
+
+        arena.appendChild(overlay);
+    } else {
+        if (pauseBtn) pauseBtn.textContent = 'Пауза (P)';
+        const overlay = document.getElementById('pause-overlay');
+        if (overlay) overlay.remove();
+
+        lastFrameTime = performance.now();
+        rafId = requestAnimationFrame(loopLevel3);
+    }
+}
+
+if (pauseBtn) {
+    pauseBtn.addEventListener('click', togglePauseLevel3);
 }
 
 function handleKeyDown3(e) {
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (currentLevel === 3 && !isTransitioning) {
+            e.preventDefault();
+            togglePauseLevel3();
+        }
+        return;
+    }
+
+    if (isPaused) return;
+
     keysPressed[e.code] = true;
-    if (e.code === 'Space' && currentLevel === 3 && !isPaused) {
+    if (e.code === 'Space' && currentLevel === 3 && !isTransitioning) {
         e.preventDefault();
         triggerGravityPulse();
     }
@@ -692,7 +764,7 @@ function spawnFallingObject(q) {
 }
 
 function loopLevel3(now) {
-    if (isPaused || currentLevel !== 3) return;
+    if (isPaused || isTransitioning || currentLevel !== 3) return;
 
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
@@ -716,7 +788,7 @@ function loopLevel3(now) {
         spawnFallingObject(q);
     }
 
-    const arenaH = arena.clientHeight || 390;
+    const arenaH = arena.clientHeight || 400;
     const beamTopY = arenaH - 60;
 
     for (let i = fallingItems.length - 1; i >= 0; i--) {
@@ -803,7 +875,7 @@ function handleCatchLevel3(q, obj, onLeft) {
 function onLevelCompleted() {
     clearInterval(timerId);
     stopLevel3Loop();
-    isPaused = true;
+    isTransitioning = true;
 
     const bonus = Math.max(0, Math.floor(timeLeft / 3));
     score += bonus;
@@ -818,7 +890,6 @@ function onLevelCompleted() {
         nextBtn.className = 'btn btn-primary';
         nextBtn.textContent = `Перейти на Уровень ${currentLevel + 1}`;
         nextBtn.addEventListener('click', () => {
-            levelModal.classList.remove('show');
             startLevel(currentLevel + 1);
         });
 
@@ -832,31 +903,40 @@ function onLevelCompleted() {
 finishLevelBtn.addEventListener('click', () => {
     clearInterval(timerId);
     stopLevel3Loop();
-    isPaused = true;
+    isTransitioning = true;
 
     if (currentRound >= 3) {
         onLevelCompleted();
-    } else {
-        modalTitle.textContent = `Уровень ${currentLevel} не пройден`;
-        modalText.textContent = `Решено заданий: ${currentRound} из ${levelQuestions.length} (нужно минимум 3). Переход на следующий уровень невозможен.`;
-        modalButtons.innerHTML = '';
-
-        const finishBtn = document.createElement('button');
-        finishBtn.className = 'btn btn-primary';
-        finishBtn.textContent = 'Перейти к рейтингу';
-        finishBtn.addEventListener('click', () => {
-            endGame(false, `Досрочное завершение на уровне ${currentLevel} (${currentRound}/${levelQuestions.length} заданий).`);
-        });
-
-        modalButtons.appendChild(finishBtn);
-        levelModal.classList.add('show');
+        return;
     }
+
+    modalTitle.textContent = `Уровень ${currentLevel} завершён`;
+    modalText.textContent = `Решено заданий: ${currentRound} из ${levelQuestions.length}. Выберите дальнейшее действие:`;
+    modalButtons.innerHTML = '';
+
+    if (currentLevel < 3) {
+        const nextBtn = document.createElement('button');
+        nextBtn.className = 'btn btn-primary';
+        nextBtn.textContent = `Уровень ${currentLevel + 1}`;
+        nextBtn.addEventListener('click', () => startLevel(currentLevel + 1));
+        modalButtons.appendChild(nextBtn);
+    }
+
+    const ratingBtn = document.createElement('button');
+    ratingBtn.className = 'btn';
+    ratingBtn.textContent = 'К рейтингу (завершить)';
+    ratingBtn.addEventListener('click', () => {
+        endGame(false, `Завершено на уровне ${currentLevel} (${currentRound}/${levelQuestions.length} заданий).`);
+    });
+    modalButtons.appendChild(ratingBtn);
+
+    levelModal.classList.add('show');
 });
 
 function endGame(isVictory, reason) {
     clearInterval(timerId);
     stopLevel3Loop();
-    isPaused = true;
+    isTransitioning = true;
 
     const now = new Date();
     const dateStr = now.toLocaleDateString('ru-RU') + ' ' + now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });

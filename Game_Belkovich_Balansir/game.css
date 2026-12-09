@@ -201,6 +201,10 @@ body.game-page {
     margin-bottom: 4px;
 }
 
+.top-hint:empty {
+    display: none;
+}
+
 .feedback-line {
     min-height: 22px;
     font-size: 14px;
@@ -269,6 +273,44 @@ body.game-page {
     font-size: 14px;
 }
 
+.side-pause-btn {
+    width: 100%;
+    padding: 10px;
+    font-size: 14px;
+    background-color: #1e293b;
+    border-color: #facc15;
+    color: #fef08a;
+}
+
+.level-switcher {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.lvl-btn {
+    flex: 1;
+    padding: 5px 0;
+    border: 1px solid #475569;
+    border-radius: 5px;
+    background-color: #030408;
+    color: #cbd5e1;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.lvl-btn:hover {
+    border-color: #60a5fa;
+    color: #ffffff;
+}
+
+.lvl-btn.active {
+    background-color: #2563eb;
+    border-color: #60a5fa;
+    color: #ffffff;
+}
+
 /* Центральная игровая зона (без тесной рамки) */
 .center-game {
     flex: 1;
@@ -282,22 +324,23 @@ body.game-page {
 .arena {
     position: relative;
     width: 100%;
-    min-height: 360px;
-    padding: 12px 16px;
+    min-height: 410px;
+    padding: 16px;
     margin-bottom: 12px;
     border-bottom: 1px solid rgba(71, 85, 105, 0.45);
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .arena.level-3-arena {
-    min-height: 390px;
+    min-height: 400px;
     border: 1px dashed rgba(71, 85, 105, 0.5);
     border-radius: 10px;
     display: block;
+    overflow: hidden;
 }
 
 .balance-status {
@@ -320,8 +363,8 @@ body.game-page {
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-top: 140px;
-    margin-bottom: 8px;
+    margin-top: 170px;
+    margin-bottom: 4px;
 }
 
 .beam-wrapper.moving-beam {
@@ -371,10 +414,36 @@ body.game-page {
 .fulcrum {
     width: 0;
     height: 0;
-    border-left: 24px solid transparent;
-    border-right: 24px solid transparent;
-    border-bottom: 38px solid #475569;
+    border-left: 34px solid transparent;
+    border-right: 34px solid transparent;
+    border-bottom: 135px solid #475569;
     margin-top: -2px;
+}
+
+.moving-beam .fulcrum {
+    border-left: 20px solid transparent;
+    border-right: 20px solid transparent;
+    border-bottom: 36px solid #475569;
+}
+
+/* Оверлей паузы для 3 уровня */
+.pause-overlay {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(3, 4, 10, 0.78);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    z-index: 10;
+}
+
+.pause-title {
+    font-size: 32px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    color: #facc15;
 }
 
 /* Зоны на балке */
