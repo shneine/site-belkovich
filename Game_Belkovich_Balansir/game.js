@@ -124,7 +124,7 @@ levelBtns.forEach(btn => btn.addEventListener('click', () => startLevel(Number(b
 
 // ==================== УРОВЕНЬ 1: Двойной клик + Hover ====================
 function initLevel1(q) {
-    $('controls-hint').textContent = '';
+    $('controls-hint').textContent = 'Двойной клик, чтобы переместить/убрать планету на правую чашу весов';
     const leftIds = new Set(q.leftObjects.map(p => p.id));
     trayItems = shuffleArray(SPACE_OBJECTS.filter(o => o.category === 'planet' && !leftIds.has(o.id)));
     rightItems = [];
@@ -358,7 +358,7 @@ function handleKeyDown3(e) {
         fallingItems.forEach((f, i) => { if (f.y > fallingItems[lowest].y) lowest = i; });
         const removed = fallingItems.splice(lowest, 1)[0];
         removed.el.remove();
-        spaceCooldown = 0.9;
+        spaceCooldown = 5;
         showFeedback(`Сбит: ${removed.obj.name}`, true);
     }
 }

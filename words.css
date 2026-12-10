@@ -60,7 +60,7 @@
     }
 }
 
-/* Левый блок (Блок 2) */
+/* Блок 2 */
 .block-2-container {
     position: relative;
     width: 250px;
@@ -138,7 +138,7 @@
     padding: 8px 14px;
 }
 
-/* Красный блок (Блок 1) */
+/* Блок 1 */
 .block-1-container {
     position: relative;
     border: 3px solid #ff0000;
@@ -174,9 +174,9 @@
     cursor: grabbing;
 }
 
-/* В блоке 2 карточки идут списком на всю ширину */
 .block-2-container .word-card {
-    width: 100%;
+    width: 50%;
+    align-items: center;
     box-sizing: border-box;
 }
 
@@ -185,11 +185,10 @@
     box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
 }
 
-/* В блоке 3 карточки свободного позиционирования */
 .block-3-container .word-card {
     position: absolute;
     cursor: pointer;
-    background-color: #c4c4c4 !important; /* Одинаковый цвет для всех в блоке 3 */
+    background-color: #c4c4c4 !important;
     color: #000000;
 }
 

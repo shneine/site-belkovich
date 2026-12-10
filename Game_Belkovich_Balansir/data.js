@@ -159,7 +159,7 @@ function buildLevel2Question(rule, stars) {
 
 function buildLevel3Question(rule) {
     const map = {
-        catch_extreme: { startLeft: 8, startRight: 0, needExtreme: true, forbidDanger: false, text: 'Поймай сверхмассивный объект (Пульсар, Дыру и т.д.) и выровняй крен (разница ≤ 2)' },
+        catch_extreme: { startLeft: 8, startRight: 0, needExtreme: true, forbidDanger: false, text: 'Поймай сверхмассивный объект (Пульсар, Черную дыру, Квазар, Магнетар или Галактику.) и выровняй крен (разница ≤ 2)' },
         avoid_danger: { startLeft: 0, startRight: 6, needExtreme: false, forbidDanger: true, text: 'Выровняй баланс (разница ≤ 2), уворачиваясь или сбивая Пробелом Чёрные дыры и Квазары!' },
         final_storm: { startLeft: 9, startRight: 0, needExtreme: false, forbidDanger: false, text: 'Финальный шторм на высокой скорости! Добейся разницы не более ±2' },
         balance_any: { startLeft: 6, startRight: 0, needExtreme: false, forbidDanger: false, text: 'Выровняй гравитационный баланс (разница ≤ 2), ловя падающие объекты левой/правой стороной' }
