@@ -84,9 +84,9 @@ function buildLevel1Question(rule, planets) {
         const rightIds = new Set(right.map(p => p.id));
         const rSig = massSignature(right);
         const left = subsets.find(l =>
-            !l.some(p => rightIds.has(p.id)) &&
-            l.reduce((s, p) => s + p.mass, 0) === targetMass &&
-            massSignature(l) !== rSig
+            !l.some(p => rightIds.has(p.id)) && // проверка что ни одна планета справа не совпадает с планетой слева
+            l.reduce((s, p) => s + p.mass, 0) === targetMass && // проверка: сумма масс слева совпадает с targetMass
+            massSignature(l) !== rSig // проверка, что набор весов слева отличается от правого
         );
 
         if (left) {
@@ -161,7 +161,7 @@ function buildLevel3Question(rule) {
     const map = {
         catch_extreme: { startLeft: 8, startRight: 0, needExtreme: true, forbidDanger: false, text: 'Поймай сверхмассивный объект (Пульсар, Черную дыру, Квазар, Магнетар или Галактику.) и выровняй крен (разница ≤ 2)' },
         avoid_danger: { startLeft: 0, startRight: 6, needExtreme: false, forbidDanger: true, text: 'Выровняй баланс (разница ≤ 2), уворачиваясь или сбивая Пробелом Чёрные дыры и Квазары!' },
-        final_storm: { startLeft: 9, startRight: 0, needExtreme: false, forbidDanger: false, text: 'Финальный шторм на высокой скорости! Добейся разницы не более ±2' },
+        final_storm: { startLeft: 9, startRight: 0, needExtreme: false, forbidDanger: true, text: 'Финальный шторм на высокой скорости! Добейся разницы не более ±2. Избегай опасных объектов' },
         balance_any: { startLeft: 6, startRight: 0, needExtreme: false, forbidDanger: false, text: 'Выровняй гравитационный баланс (разница ≤ 2), ловя падающие объекты левой/правой стороной' }
     };
     return { rule, ...map[rule] };

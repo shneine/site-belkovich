@@ -12,7 +12,7 @@ const LEVEL_NAMES = {
 $('hud-player').textContent = playerName;
 const levelBtns = Array.from(document.querySelectorAll('.lvl-btn'));
 
-let currentLevel = 1, currentRound = 0, score = 30, timeLeft = 75;
+let currentLevel = 0, currentRound = 0, score = 30, timeLeft = 0;
 let timerId = null, isPaused = false, isTransitioning = false, levelQuestions = [];
 let dragItem = null, dragSource = '', trayItems = [], rightItems = [], rightSlots = [null, null];
 let rafId = null, lastFrameTime = 0, spawnElapsed = 0, beamX = 180;
@@ -44,6 +44,8 @@ function addScore(delta) {
     return true;
 }
 
+
+// тряска балки
 function shakeBeam() {
     const beam = $('beam');
     if (!beam) return;
@@ -52,16 +54,20 @@ function shakeBeam() {
     beam.classList.add('shake');
 }
 
+// собирает HTML шарика(объекта)
+function orbHtml(obj) {
+    const cls = ['obj-orb', obj.rings ? 'has-rings' : '', obj.id === 'blackhole' ? 'black-hole' : '', obj.category === 'star' ? 'star-glow' : '']
+        .filter(Boolean).join(' ');
+    return `<div class="${cls}" style="background:${obj.color};color:${obj.color}"></div>`;
+}
+
+// создание карточки 
 function createCard(obj, extraClass, cursor) {
     const card = document.createElement('div');
     card.className = 'space-obj' + (extraClass ? ' ' + extraClass : '');
     if (cursor) card.style.cursor = cursor;
 
-    const orbClass = ['obj-orb', obj.rings ? 'has-rings' : '', obj.id === 'blackhole' ? 'black-hole' : '', obj.category === 'star' ? 'star-glow' : '']
-        .filter(Boolean).join(' ');
-
-    card.innerHTML = `<div class="${orbClass}" style="background:${obj.color};color:${obj.color}"></div>
-        <div class="obj-name">${obj.name}</div><div class="obj-mass">Вес: ${obj.mass}</div>`;
+    card.innerHTML = `${orbHtml(obj)}<div class="obj-name">${obj.name}</div><div class="obj-mass">Вес: ${obj.mass}</div>`;
 
     card.addEventListener('mouseenter', () => {
         $('hover-info').textContent = `${obj.name} — Тип: ${obj.type} | Игровой вес: ${obj.mass} | Реальная масса: ${obj.realMass}`;
@@ -72,6 +78,7 @@ function createCard(obj, extraClass, cursor) {
     return card;
 }
 
+// таймер
 function startTimer() {
     clearInterval(timerId);
     timeLeft = LEVEL_TIME[currentLevel];
@@ -84,6 +91,7 @@ function startTimer() {
     }, 1000);
 }
 
+// запуск уровня
 function startLevel(level) {
     stopLevel3Loop();
     $('level-modal').classList.remove('show');
@@ -95,12 +103,14 @@ function startLevel(level) {
     startRound();
 }
 
+// запуск раунда
 function startRound() {
     if (currentRound >= levelQuestions.length) return onLevelCompleted();
     isPaused = isTransitioning = false;
     showFeedback('', true);
     $('arena').classList.remove('level-3-arena');
     $('objects-tray').style.display = 'flex';
+    $('caught-panel').style.display = 'none';
     updateHud();
 
     const q = levelQuestions[currentRound];
@@ -122,7 +132,7 @@ function advanceRound() {
 
 levelBtns.forEach(btn => btn.addEventListener('click', () => startLevel(Number(btn.dataset.level))));
 
-// ==================== УРОВЕНЬ 1: Двойной клик + Hover ====================
+// УРОВЕНЬ 1 
 function initLevel1(q) {
     $('controls-hint').textContent = 'Двойной клик, чтобы переместить/убрать планету на правую чашу весов';
     const leftIds = new Set(q.leftObjects.map(p => p.id));
@@ -160,7 +170,7 @@ function renderLevel1(q) {
         });
         $('right-zone').appendChild(card);
     });
-
+    // карточки для лотка снизу
     const tray = $('objects-tray');
     tray.innerHTML = '';
     trayItems.forEach((p, idx) => {
@@ -181,6 +191,7 @@ function renderLevel1(q) {
     });
 }
 
+// проверка на успех
 function checkLevel1Win(q) {
     const rightMass = rightItems.reduce((s, p) => s + p.mass, 0);
     if (rightMass > q.targetMass) {
@@ -194,7 +205,22 @@ function checkLevel1Win(q) {
     }
 }
 
-// ==================== УРОВЕНЬ 2: Перетаскивание на плечи (×1 / ×2) ====================
+// УРОВЕНЬ 2: Перетаскивание на плечи (×1 / ×2)
+
+// перетаскивание
+function enableDrag2(card, info, source) {
+    card.draggable = true;
+    card.addEventListener('dragstart', () => {
+        dragItem = info;
+        dragSource = source;
+        setTimeout(() => { card.style.visibility = 'hidden'; }, 0);
+    });
+    card.addEventListener('dragend', () => {
+        card.style.visibility = 'visible';
+        dragItem = null;
+    });
+}
+
 function initLevel2(q) {
     $('controls-hint').textContent = 'Перетаскивайте звёзды на плечи (×1 или ×2), меняйте местами или возвращайте в лоток.';
     const used = new Set([q.leftSlot1?.id, q.leftSlot2?.id, q.initRight1?.id, q.initRight2?.id].filter(Boolean));
@@ -247,10 +273,10 @@ function renderLevel2(q) {
                     shakeBeam(); showFeedback('Красные звёзды запрещены! (-10 баллов)', false); return addScore(-10);
                 }
                 trayItems.splice(dragItem.index, 1);
-                if (rightSlots[slotIdx]) trayItems.push(rightSlots[slotIdx]);
-                rightSlots[slotIdx] = dragItem.obj;
+                if (rightSlots[slotIdx]) trayItems.push(rightSlots[slotIdx]); // если переместили в занятый слот, старая звезда возвращается в лоток
+                rightSlots[slotIdx] = dragItem.obj; // ставит новую звезду в слот
             } else if (dragSource === 'slot' && dragItem.slotIdx !== slotIdx) {
-                [rightSlots[slotIdx], rightSlots[dragItem.slotIdx]] = [rightSlots[dragItem.slotIdx], rightSlots[slotIdx]];
+                [rightSlots[slotIdx], rightSlots[dragItem.slotIdx]] = [rightSlots[dragItem.slotIdx], rightSlots[slotIdx]]; // меняем местами при переносе между слотами
             }
             dragItem = null;
             renderLevel2(q);
@@ -260,9 +286,7 @@ function renderLevel2(q) {
         const star = rightSlots[slotIdx];
         if (!star) return;
         const card = createCard(star, 'in-slot');
-        card.draggable = true;
-        card.addEventListener('dragstart', () => { dragItem = { obj: star, slotIdx }; dragSource = 'slot'; });
-        card.addEventListener('dragend', () => { dragItem = null; });
+        enableDrag2(card, { obj: star, slotIdx }, 'slot');
         slotEl.appendChild(card);
     });
 
@@ -270,9 +294,7 @@ function renderLevel2(q) {
     tray.innerHTML = '';
     trayItems.forEach((star, idx) => {
         const card = createCard(star, '');
-        card.draggable = true;
-        card.addEventListener('dragstart', () => { dragItem = { obj: star, index: idx }; dragSource = 'tray'; });
-        card.addEventListener('dragend', () => { dragItem = null; });
+        enableDrag2(card, { obj: star, index: idx }, 'tray');
         tray.appendChild(card);
     });
 
@@ -302,10 +324,12 @@ function checkLevel2Win(q) {
     }
 }
 
-// ==================== УРОВЕНЬ 3: Плашка + Клавиатура + Падение ====================
+// УРОВЕНЬ 3: Плашка + Клавиатура + Падение
 function initLevel3(q) {
     $('controls-hint').textContent = '← → (A / D) — двигать балку | Пробел — импульс';
     $('objects-tray').style.display = 'none';
+    $('caught-list').innerHTML = '';
+    $('caught-panel').style.display = 'flex';
     const arena = $('arena');
     arena.classList.add('level-3-arena');
 
@@ -339,16 +363,46 @@ function initLevel3(q) {
     });
 }
 
+// остановка уровня
 function stopLevel3Loop() {
     if (rafId) cancelAnimationFrame(rafId);
     rafId = null;
     window.removeEventListener('keydown', handleKeyDown3);
     window.removeEventListener('keyup', handleKeyUp3);
-    fallingItems.forEach(f => f.el.remove());
     fallingItems = [];
+    const arena = $('arena');
+    if (arena) arena.querySelectorAll('.falling-obj, .pulse-wave').forEach(el => el.remove());
     if ($('l3-start-screen')) $('l3-start-screen').remove();
 }
 
+// уничтожение объекта
+function destroyObject3(target) {
+    const arena = $('arena');
+    const wave = document.createElement('div');
+    wave.className = 'pulse-wave';
+    wave.style.left = (beamX + 150) + 'px';
+    wave.style.top = ((arena.clientHeight || 400) - 60) + 'px';
+    arena.appendChild(wave);
+    void wave.offsetWidth;
+
+    wave.style.left = (target.x + (target.el.offsetWidth || 80) / 2) + 'px';
+    wave.style.top = (target.y + (target.el.offsetHeight || 60) / 2) + 'px';
+    wave.classList.add('hit');
+
+    setTimeout(() => {
+        wave.remove();
+        if (!target.el.isConnected) return;
+
+        // анимация уничтожения
+        const shard = target.el.cloneNode(true);
+        arena.appendChild(shard);
+        target.el.classList.add('shard-left');
+        shard.classList.add('shard-right');
+        setTimeout(() => { target.el.remove(); shard.remove(); }, 350);
+    }, 100);
+}
+
+// обработка кнопок
 function handleKeyDown3(e) {
     if (isPaused) return;
     keysPressed[e.code] = true;
@@ -357,7 +411,7 @@ function handleKeyDown3(e) {
         let lowest = 0;
         fallingItems.forEach((f, i) => { if (f.y > fallingItems[lowest].y) lowest = i; });
         const removed = fallingItems.splice(lowest, 1)[0];
-        removed.el.remove();
+        destroyObject3(removed);
         spaceCooldown = 5;
         showFeedback(`Сбит: ${removed.obj.name}`, true);
     }
@@ -400,9 +454,10 @@ function spawnFallingObject(q) {
     el.style.left = x + 'px';
     el.style.top = '-60px';
     $('arena').appendChild(el);
-    fallingItems.push({ obj, el, x, y: -60, speed: 155 + currentRound * 30 + Math.random() * 40 });
+    fallingItems.push({ obj, el, x, y: -60, speed: 95 + obj.mass * 18 + currentRound * 25 });
 }
 
+// движок уровня
 function loopLevel3(now) {
     if (isPaused || isTransitioning || currentLevel !== 3) return;
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
@@ -441,6 +496,13 @@ function loopLevel3(now) {
     rafId = requestAnimationFrame(loopLevel3);
 }
 
+function addCaughtItem(obj) {
+    const item = document.createElement('div');
+    item.className = 'caught-item';
+    item.innerHTML = `${orbHtml(obj)}<span>${obj.name}</span>`;
+    $('caught-list').appendChild(item);
+}
+
 function handleCatchLevel3(q, obj, onLeft) {
     if (q.forbidDanger && obj.subType === 'danger') {
         lives3--; shakeBeam(); showFeedback('Аномалия! (-15 баллов)', false);
@@ -451,6 +513,7 @@ function handleCatchLevel3(q, obj, onLeft) {
 
     if (onLeft) leftMass3 += obj.mass; else rightMass3 += obj.mass;
     if (obj.category === 'extreme') caughtExtreme = true;
+    addCaughtItem(obj);
     updateLevel3Beam();
 
     const diff = Math.abs(rightMass3 - leftMass3);
@@ -468,11 +531,12 @@ function handleCatchLevel3(q, obj, onLeft) {
         if (!addScore(-15)) return true;
         if (lives3 <= 0) { endGame(false, 'Критический перекос: балка перевернулась!'); return true; }
         leftMass3 = q.startLeft; rightMass3 = q.startRight;
+        $('caught-list').innerHTML = '';
     }
     return false;
 }
 
-// ==================== Завершение и переходы ====================
+// Завершение и переходы
 function showModal(title, text, buttons) {
     $('modal-title').textContent = title;
     $('modal-text').textContent = text;

@@ -218,6 +218,25 @@ body.game-page { padding: 14px 20px; align-items: stretch; }
 .moving-beam .beam { display: flex; justify-content: space-between; align-items: flex-start; }
 .beam-wing-badge { width: 48%; text-align: center; font-size: 16px; font-weight: bold; color: #facc15; position: relative; top: -24px; }
 
+.caught-panel { display: none; }
+.caught-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; margin-top: 4px; }
+.caught-list:empty::after { content: 'Пока пусто'; font-size: 12px; color: #64748b; }
+.caught-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #f1f5f9; }
+.caught-item .obj-orb { width: 18px; height: 18px; }
+.caught-item .obj-orb.has-rings::after { width: 26px; height: 7px; }
+
+.pulse-wave {
+    position: absolute; width: 44px; height: 14px; border-radius: 50%;
+    border: 3px solid #38bdf8; box-shadow: 0 0 14px #38bdf8;
+    transform: translate(-50%, -50%) scale(0.7); pointer-events: none; z-index: 4;
+    transition: left 0.16s ease-out, top 0.16s ease-out, transform 0.16s ease-out, opacity 0.16s ease-out;
+}
+.pulse-wave.hit { transform: translate(-50%, -50%) scale(2.2); opacity: 0.2; }
+.shard-left { clip-path: inset(0 50% 0 0); animation: splitLeft 0.35s ease-out forwards; }
+.shard-right { clip-path: inset(0 0 0 50%); animation: splitRight 0.35s ease-out forwards; }
+@keyframes splitLeft { to { transform: translate(-22px, -10px) rotate(-25deg); opacity: 0; } }
+@keyframes splitRight { to { transform: translate(22px, -10px) rotate(25deg); opacity: 0; } }
+
 /* Модалка и рейтинг */
 .modal-overlay {
     position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); z-index: 20; padding: 20px;
