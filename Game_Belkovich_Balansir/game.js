@@ -387,6 +387,7 @@ function destroyObject3(target) {
 
     wave.style.left = (target.x + (target.el.offsetWidth || 80) / 2) + 'px';
     wave.style.top = (target.y + (target.el.offsetHeight || 60) / 2) + 'px';
+    console.log('Летит')
     wave.classList.add('hit');
 
     setTimeout(() => {
@@ -399,7 +400,7 @@ function destroyObject3(target) {
         target.el.classList.add('shard-left');
         shard.classList.add('shard-right');
         setTimeout(() => { target.el.remove(); shard.remove(); }, 350);
-    }, 100);
+    }, 1000);
 }
 
 // обработка кнопок
@@ -412,7 +413,7 @@ function handleKeyDown3(e) {
         fallingItems.forEach((f, i) => { if (f.y > fallingItems[lowest].y) lowest = i; });
         const removed = fallingItems.splice(lowest, 1)[0];
         destroyObject3(removed);
-        spaceCooldown = 5;
+        spaceCooldown = 0.5;
         showFeedback(`Сбит: ${removed.obj.name}`, true);
     }
 }
